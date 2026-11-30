@@ -5,6 +5,7 @@ import settings
 import psutil
 from pathlib import Path
 from uuid import uuid4
+from platformdirs import user_config_path
 
 config_template = {
     "worker_url": "",
@@ -21,8 +22,7 @@ lease_dir_name = "lease/"
 
 date_format = "%Y%m%dT%H%M%S%z"
 
-MAIN_DIR = Path(__file__).resolve().parent
-config_path = MAIN_DIR / "config.json"
+config_path = user_config_path("mb-server","MilBench", ensure_exists=True) / "config.json"
 
 def update_cfg_field(field:str, value):
     '''
