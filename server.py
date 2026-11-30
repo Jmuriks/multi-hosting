@@ -24,20 +24,25 @@ date_format = "%Y%m%dT%H%M%S%z"
 HOST = "127.0.0.1"
 PORT = 65432
 
+FROZEN = getattr(sys,"frozen",False)
 
+MAIN_PATH = Path(sys.executable).parent if FROZEN else Path(__file__).resolve().parent
+
+win = sys.platform == "win32"
+linux = sys.platform.startswith("linux")
+if not win and not linux:
+    raise Exception("Unknown Platform")
 
 def communicate(message:str)->str:
-    if sys.platform.startswith("linux"):
+    if linux:
         if not os.path.exists("/tmp/mine_daemon.sock"):
             raise Exception("Daemon socket doesn't exist")
         
         client = socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
         client.connect("/tmp/mine_daemon.sock")
-    elif sys.platform == "win32":
+    elif win:
         client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         client.connect((HOST,PORT))
-    else:
-        raise Exception("Unsuported Platform")
 
     msg = (message + "\n").encode()
 
@@ -62,16 +67,22 @@ def is_daemon_alive():
 def start_daemon():
     if is_daemon_alive():
         return
-    
-    main_path = Path(__file__).resolve().parent
-    if sys.platform == "win32":
-        python_path = main_path/".venv/Scripts/python"
-    elif sys.platform.startswith("linux"):
-        python_path = main_path/".venv/bin/python"
+
+    if not FROZEN:
+        if win:
+            python_path = MAIN_PATH/".venv/Scripts/python"
+        elif linux:
+            python_path = MAIN_PATH/".venv/bin/python"
+        
+        daemon = subprocess.Popen([str(python_path),"daemon.py"],cwd=MAIN_PATH,text=True)
     else:
-        raise Exception(f"Unknown Platform {sys.platform}")
+        if win:
+            daemon_name = "daemon.exe"
+        elif linux:
+            daemon_name = "daemon"
+
+        daemon = subprocess.Popen([str(MAIN_PATH/daemon_name)],cwd=MAIN_PATH,text=True)
     
-    daemon = subprocess.Popen([str(python_path),"daemon.py"],cwd=main_path,text=True)
     time.sleep(1)
     if daemon.poll() is not None:
         print(f"Daemon died ({daemon.returncode})")

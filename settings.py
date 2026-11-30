@@ -1,12 +1,20 @@
 import json
 import os
+import sys
 import socket
 from pathlib import Path
+from platformdirs import user_config_path
 
 date_format = "%Y%m%dT%H%M%S"
 
-MAIN_DIR = Path(__file__).resolve().parent
-config_path = MAIN_DIR / "config.json"
+config_path = user_config_path("mb-server","MilBench", ensure_exists=True) / "config.json"
+
+win = sys.platform == "win32"
+linux = sys.platform.startswith("linux")
+if not win and not linux:
+    raise Exception("Unknown Platform")
+
+HOST, PORT = "127.0.0.1", 65432
 
 def get_cfg()->dict|None:
     """
@@ -30,11 +38,15 @@ def load_cfg(config:dict):
         json.dump(config,file,indent=4)
 
 def communicate(message:str)->str:
-    if not os.path.exists("/tmp/mine_daemon.sock"):
-        raise Exception("Daemon socket doesn't exist")
-    client = socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
-    client.connect("/tmp/mine_daemon.sock")
-    
+    if linux:
+        if not os.path.exists("/tmp/mine_daemon.sock"):
+            raise Exception("Daemon socket doesn't exist")
+        
+        client = socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+        client.connect("/tmp/mine_daemon.sock")
+    elif win:
+        client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        client.connect((HOST,PORT))
 
     msg = (message + "\n").encode()
 
@@ -44,5 +56,13 @@ def communicate(message:str)->str:
     client.close()
     return answer
 
-def path_to_str_server(path:Path):
-    return str(path.relative_to(path.parent.parent))
+def path_to_str_server(path:Path, posix:bool = False):
+    '''
+    returns key of the server from its path.
+    '''
+    if posix:
+        answ = path.relative_to(path.parent.parent).as_posix()
+    else:
+        answ = str(path.relative_to(path.parent.parent))
+        
+    return answ

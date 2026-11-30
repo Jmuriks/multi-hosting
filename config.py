@@ -164,7 +164,7 @@ def add_daemon(config:dict): # REWRITE WHEN GONNA ADD MORE DAEMONS
 
     pid, server_path = respond.split("_",1)
     pid = str(pid)
-    server_path = settings.path_to_str_server(Path(server_path))
+    server_path = settings.path_to_str_server(Path(server_path),posix=True)
 
     config["daemon"].update({pid:server_path})
 

@@ -26,7 +26,10 @@ stop.add_argument("server_name")
 stop.set_defaults(func = server.stop)
 fix = subparsers.add_parser("fix",help="Fix the server (Use only if you know what are you doing)")
 fix.add_argument("server_name")
-fix.add_argument("mode",choices=["1","2","3"],help="1: retry upload to the cloud\n2: delete broken lease for server\n3: fix current.json file")
+fix.add_argument("mode",choices=["1","2","3"],
+                 help="1: retry upload to the cloud\n" \
+                 "2: delete broken lease for server\n" \
+                 "3: fix current.json file")
 fix.set_defaults(func = server.fix_feature)
 ls = subparsers.add_parser("ls",help="List servers")
 # ls.set_defaults(func = config.list_servers)
