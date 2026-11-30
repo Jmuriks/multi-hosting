@@ -21,22 +21,39 @@ IDK, not so much features now tbh.
 
 # Requirements 
 
-* Linux (Windows coming soon)
-* Bash, git, python (All of this comes with most distos)
+* Linux or Windows
 
-# Installation
-
+# Installation 
+For version v0.2.0.alpha
 ## Linux
 
-* Execute installer.sh
+* Go to releases
+* Download `install.sh`
+* Make it executable `chmod +x install.sh`
+* Launch it
 
-### Other way
+## Windows
 
-* mkdir -p ~/.local/bin
-* git clone https://github.com/Jmuriks/multi-hosting.git ~/.local/opt/mb-server
-* python3 -m venv ~/.local/opt/mb-server/.venv
-* ~/.local/opt/mb-server/.venv/bin/python -m pip install -r ~/.local/opt/mb-server/requierements.txt
-* ln -sfn ~/.local/opt/mb-server/launcher.sh ~/.local/bin/mb-server
+* Go to releases
+* Download `mb-server-setup.exe`
+* Launch it
+
+# First start
+
+* Goto directory/folder where you want servers to download on your pc. Ex.`cd ~/servers` or `cd C:\Users\Admin\Servers`
+* write `mb-server init` in the console.
+* Paste the link to the 'Worker' from your smart friend
+* Done.
+
+# Usage
+
+Currently Multi-Hosting is a CLI (working only in Console). To find out about all recent commands, type `mb-server -h` in your console.
+
+Commands available in `v0.2.0.alpha`:
+
+* init
+* start [Server_Name]
+* stop [Server_Name]
 
 # The Cloud
 
@@ -45,25 +62,8 @@ You must have one for Multi-Hosting to work, its free until 10GB reached, but yo
 
 Currently there is no way to setup cloud storage other than manually but i'll die trying to explain it here, so yall have to wait a little.
 
-# First start
-Make sure you have a directory for your servers locally be when you host them.
-
-Write **"mb-server init"** in that directory.
-You'll be prompted **"Past S3 API link here:"** Get the link from R2 Object Storage it will look like this (https://8173727c1540e7d331f19a527eb3db30.r2.cloudflarestorage.com)
-
-# Usage
-
-Currently Multi-Hosting has only three working commands:
-* init
-* start [Server_Name]
-* stop [Server_Name]
-
 # Limitations
 
 * Cloud needs to be setted up manually
 * Small functionality
 * Only one game supported
-
-# Other
-
-Im super noob if you didn't notice.
