@@ -81,7 +81,7 @@ def start_daemon():
         elif linux:
             daemon_name = "daemon"
 
-        daemon = subprocess.Popen([str(MAIN_PATH/daemon_name)],cwd=MAIN_PATH,text=True)
+        daemon = subprocess.Popen([str(Path(sys._MEIPASS)/daemon_name)],cwd=MAIN_PATH,text=True)
     
     time.sleep(1)
     if daemon.poll() is not None:
