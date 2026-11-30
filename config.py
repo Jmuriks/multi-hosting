@@ -200,7 +200,7 @@ def init(args = None):
     try:
         
         while True:
-            worker_url = input("Past link to the cloud here: ")
+            worker_url = input("Past link to the cloud here: ").rstrip("/")
 
             if worker_url.lower() == "exit":
                 return

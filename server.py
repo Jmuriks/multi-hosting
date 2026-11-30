@@ -231,7 +231,7 @@ def load_server(server_path):
         print("Upload failed, try 'fix' [Server_Name] 1 ")
         os.remove(str(archive_path))
         return "Upload failed"
-    cloud.make_file(server["server_path"]+'/'+"current.json",json.dumps({"archive": str(key)}))
+    cloud.make_file(server["server_path"]+'/'+"current.json",json.dumps({"archive": key.as_posix()}))
     print(f"Done! ({round(perf_counter()-time_start, 1)} sec)")
 
     os.remove(str(archive_path))
