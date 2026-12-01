@@ -32,8 +32,10 @@ fix.add_argument("mode",choices=["1","2","3"],
                  "3: fix current.json file")
 fix.set_defaults(func = server.fix_feature)
 ls = subparsers.add_parser("ls",help="List servers")
-# ls.set_defaults(func = config.list_servers)
+ls.add_argument("-i","--info", action="count",default=0)
+ls.add_argument("-f","--offline-only", action="store_true")
+ls.set_defaults(func = server.list_servers)
 
 args = parser.parse_args()
-# print(args)
+# print(dict(args._get_kwargs())) #CAN REDO ALL FUNCTIONS FOR KWARGS INSTEAD OF ARGS NAMESPACE
 args.func(args)

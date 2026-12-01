@@ -91,15 +91,17 @@ def debug_daemon():
     for line in daemon.stdout:
         print("Daemon:",line,end="")
 
-def lease_expired(lease:dict, force:bool = False):
+def lease_expired(lease:dict, force:bool = False, verbouse = True):
 
     lease_status = lease.get("status")
 
     if lease_status == "hybernation":
-        print("Lease hybernated, server probably uploading to the cloud now.")
+        if verbouse:
+            print("Lease hybernated, server probably uploading to the cloud now.")
         return False
     elif lease_status == "broken":
-        print(f"Lease is broken due to {lease.get("error")}")
+        if verbouse:
+            print(f"Lease is broken due to {lease.get("error")}")
         return False
     elif lease_status == "normal" or force:
 
@@ -338,7 +340,9 @@ def start(args):
 
     server = get_server(args.server_name)
     if not server:
-        print("Server not found")
+        print("Server not found, available servers:")
+        args.info = 0
+        list_servers(args)
         return
     elif server.get("archive") == "Uploading":
         print("Someone is uploading server on cloud, try later.")
@@ -389,6 +393,56 @@ def stop(args):
     if error:
         broken_lease(lease_name,lease,error)
     release_lease(lease)
+
+def list_servers(args):
+    def get_status(server_name):
+        lease_name = get_lease_name(cfg["servers"][server_name]["server_path"])
+        lease = cfg["lease"].get(lease_name)
+        if not lease:
+            status = "Offline"
+        else:
+            if lease["status"] == "normal":
+                if lease_expired(lease):
+                    status = "Offline"
+                else:
+                    status = "Online"
+            elif lease["status"] == "hybernation":
+                status = "Uploading"
+            elif lease["status"] == "broken":
+                status = "Broken"
+            else:
+                status = "Unknown"
+
+        return status
+
+    config.update()
+    cfg = config.get_cfg()
+
+    msg = []
+
+    for server_name in cfg["servers"].keys():
+
+        if args.info == 0:
+            
+            if args.offline_only:
+                if get_status(server_name) == "Offline":
+                    msg.append(server_name)
+                    continue
+            
+            msg.append(server_name)
+        elif args.info >= 1: # ADD STATUS TO THE SERVER
+            status = get_status(server_name)
+
+            if args.offline_only:
+                if status == "Offline":
+                    msg.append(f"{server_name}: {status}")
+                    continue
+            
+            msg.append(f"{server_name}: {status}")
+
+    # OUTPUT
+
+    print("\n".join(msg))
 
 
 def clean_broken_lease(args):
