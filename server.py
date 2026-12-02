@@ -28,6 +28,8 @@ FROZEN = getattr(sys,"frozen",False)
 
 MAIN_PATH = Path(sys.executable).parent if FROZEN else Path(__file__).resolve().parent
 
+
+
 win = sys.platform == "win32"
 linux = sys.platform.startswith("linux")
 if not win and not linux:
@@ -120,11 +122,18 @@ def lease_expired(lease:dict, force:bool = False, verbouse = True):
     else:
         raise ValueError(f"Unknown lease status {lease_status}")
 
-def take_lease(lease_name:str, lease:dict = None):
+def take_lease(lease_name:str, lease:dict = None, status:str = "normal", meta_kwargs = None):
+    '''Create lease file'''
+    cfg= config.get_cfg()
+
+    metadata = {"owner": cfg["device_id"], "status":status, "ip":cfg["local_ip"]}
+    if meta_kwargs:
+        metadata.update(meta_kwargs)
+    
     kwargs = {
-        "key": "lease/"+lease_name,
+        "key": "lease/"+lease_name if not lease else lease["key"],
         "body": b"",
-        "metadata": {"owner": config.get_cfg()["device_id"], "status":"normal"}
+        "metadata": metadata
     }
 
     if not lease:
@@ -163,12 +172,14 @@ def extend_lease_cycle(lease_name:str, stop_event, hybernate_lease):
             hybernation = True
 
             lease = get_lease(lease_name)
-            cloud.make_file(lease["key"],b"",lease["etag"],metadata={"owner":lease["owner"], "status": "hybernation"})
+            # cloud.make_file(lease["key"],b"",lease["etag"],metadata={"owner":lease["owner"], "status": "hybernation"}) # Change to take_lease()
+            take_lease(lease["key"], lease, "hybernation")
 
             if stop_event.wait(timeout = 300):
                 return
             else: 
-                cloud.make_file(lease["key"],b"",lease["etag"],metadata={"owner":lease["owner"], "status": "broken", "error":"Hybernated lease reached timeout"})
+                # cloud.make_file(lease["key"],b"",lease["etag"],metadata={"owner":lease["owner"], "status": "broken", "error":"Hybernated lease reached timeout"}) # Change to take_lease()
+                take_lease(lease["key"], lease, "broken", {"error":"Hybernated lease reached timeout"})
                 raise TimeoutError("Hybernated lease reached timeout")
 
 
@@ -181,7 +192,8 @@ def extend_lease_cycle(lease_name:str, stop_event, hybernate_lease):
             raise Exception("You are not the owner of lease, or it expired.")
         
         if not stop_event.is_set():
-            cloud.make_file(lease["key"],b"",lease["etag"],metadata={"owner":lease["owner"],"status":"normal"})
+            # cloud.make_file(lease["key"],b"",lease["etag"],metadata={"owner":lease["owner"],"status":"normal"})
+            take_lease(lease["key"], lease)
 
 def sync_server_cycle(server_path:str, stop_event):
     while not stop_event.is_set():
@@ -351,16 +363,7 @@ def start(args):
     lease_name = get_lease_name(server["server_path"])
     lease = config.get_cfg()["lease"].get(lease_name)
 
-    if lease:
-        try:
-            expired = lease_expired(lease)
-        except ValueError:
-            if clean_broken_lease(args):
-                lease = None
-            else:
-                raise
-
-    if not lease or expired:
+    if not lease or lease_expired(lease):
         download_server(args.server_name)
         start_daemon()
         print(communicate(f"start {args.server_name}"))
@@ -395,9 +398,8 @@ def stop(args):
     release_lease(lease)
 
 def list_servers(args):
-    def get_status(server_name):
-        lease_name = get_lease_name(cfg["servers"][server_name]["server_path"])
-        lease = cfg["lease"].get(lease_name)
+    def get_status(lease):
+
         if not lease:
             status = "Offline"
         else:
@@ -418,27 +420,31 @@ def list_servers(args):
     config.update()
     cfg = config.get_cfg()
 
+
     msg = []
 
     for server_name in cfg["servers"].keys():
+    
+        lease_name = get_lease_name(cfg["servers"][server_name]["server_path"])
+        lease = cfg["lease"].get(lease_name)
 
         if args.info == 0:
             
             if args.offline_only:
-                if get_status(server_name) == "Offline":
+                if get_status(lease) == "Offline":
                     msg.append(server_name)
                     continue
             
             msg.append(server_name)
-        elif args.info >= 1: # ADD STATUS TO THE SERVER
-            status = get_status(server_name)
+        elif args.info >= 1: # ADD STATUS TO THE SERVER AND SHOW IP
+            status = get_status(lease)
 
             if args.offline_only:
                 if status == "Offline":
                     msg.append(f"{server_name}: {status}")
                     continue
             
-            msg.append(f"{server_name}: {status}")
+            msg.append(f"{server_name}: {status}" if not lease else f"{server_name}: {status} {lease.get("ip")}") # THINK ABOUT HOW TO ADD PORT
 
     # OUTPUT
 

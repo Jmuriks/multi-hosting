@@ -6,10 +6,12 @@ import psutil
 from pathlib import Path
 from uuid import uuid4
 from platformdirs import user_config_path
+from ipaddress import ip_address
 
 config_template = {
     "worker_url": "",
     "device_id": None,
+    "local_ip": None,
     "daemon": {},
     "directory": "",
     "sync_period": 3600,
@@ -168,6 +170,9 @@ def add_daemon(config:dict): # REWRITE WHEN GONNA ADD MORE DAEMONS
 
     config["daemon"].update({pid:server_path})
 
+def add_local_ip(config:dict, ip:str):
+    config["local_ip"] = ip
+
 def clear_daemon(config:dict):
 
     for pid in list(config["daemon"].keys()):
@@ -209,6 +214,11 @@ def init(args = None):
             else:
                 print("wrong url, try again or type \"exit\"")
 
+        try:
+            ip = str(ip_address(input("Past your local ip (ex. 26.171.139.182): ")))
+        except ValueError:
+            ip = "Unknown"
+
         config = config_template
         config["worker_url"] = worker_url
 
@@ -218,6 +228,7 @@ def init(args = None):
 
         add_cwd(config)
         add_device_id(config)
+        add_local_ip(config, ip)
         build_from_cloud(config)
 
         load_cfg(config)
