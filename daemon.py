@@ -234,7 +234,7 @@ class Server():
     def read_stdout(self):
         for line in self.process.stdout:
             self.stdout_q.put(line)
-        self.stdout_q.put(END)
+        self.stdout_q.put("\0")
 
     def receive_stdout(self,tries:int)-> list[str]:
         '''
@@ -255,13 +255,12 @@ class Server():
                     break
                 continue
             
-            if line == END:
+            if line == "\0":
                 print("Process closed output")
                 lines.append(line)
                 break
 
             lines.append(line)
-            
 
         return lines
 
@@ -301,7 +300,7 @@ class Server():
         self.process.stdin.flush()
 
         lines = self.receive_stdout(10)
-        if lines[-1] != END:
+        if lines[-1] != "\0":
             print("Couldnt stop the server, killing")
             self.process.kill()
             return self.process.poll()
